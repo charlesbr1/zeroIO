@@ -4,39 +4,42 @@
 
 ## En bref
 
-ZeroIO est une bibliothèque Rust de transport réseau bas niveau conçue d’abord pour Linux. Elle donne à l’application le contrôle sur la propriété des buffers, la capacité des files et l’ordonnancement des entrées-sorties. Le crate `zero-io`, importé sous le nom `zero_io`, fournit des pools de buffers, un moteur par shard, un backend UDP sur `io_uring` et des composants serveur de bas niveau pour QUIC et WebTransport.
+ZeroIO est une bibliothèque Rust de transport réseau conçue pour **Linux, macOS et Windows**. Son architecture sépare les entrées-sorties natives de la gestion des buffers, du traitement des protocoles et de l’ordonnancement par shard.
+
+Le crate `zero-io`, importé sous le nom `zero_io`, fournit aujourd’hui UDP sur Linux via `io_uring`, des buffers réutilisables, un moteur par shard et des composants serveur QUIC et WebTransport de bas niveau. Les backends natifs `kqueue` pour macOS et RIO / IOCP pour Windows sont prévus. [Feuille de route des plateformes](docs/book/platform/13-tiers.md)
 
 L’objectif est de réduire les allocations, les contentions et les copies sur les chemins critiques. Cette approche s’adresse aux applications qui veulent maîtriser les sources de latence et leur budget mémoire, par exemple les relais réseau et les systèmes de diffusion ou de traitement de messages en temps réel.
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    udp["Socket UDP"] <--> uring["io_uring sous Linux"]
-    uring <--> slots["Slots de paquets"]
-    slots <--> application["Boucle d’E/S de l’application"]
-    application <--> shard["Shard et état du protocole"]
-    shard <--> queues["Files bornées de commandes et d’événements"]
-```
+![Architecture de ZeroIO. Les backends natifs se raccordent à un moteur de transport commun. Linux io_uring est disponible. macOS kqueue et Windows RIO / IOCP sont prévus.](docs/assets/network-architecture.fr.svg)
 
 1. **Pools de buffers.** Le transport réutilise des buffers préalloués. Le type Rust d’un slot représente son état, comme réservé, validé, en vol, terminé ou emprunté. Les transitions encadrent les accès au buffer et le moment où il peut retourner au pool.
 2. **Moteur par shard.** Chaque shard possède son état et traite ses entrées, ses sorties et ses temporisations sur un thread. Les files bornées permettent à l’intégration de réagir à la saturation. Les files SPSC et MPSC assurent certains échanges entre threads au moyen d’opérations atomiques.
-3. **Backend Linux.** Le backend UDP soumet des opérations et traite leurs complétions par lots. Les buffers enregistrés, les anneaux de buffers fournis et le mode SQPOLL font partie des mécanismes utilisables selon les capacités du noyau et la configuration.
+3. **Backends réseau.** `PacketBackend` définit l’interface commune de soumission et de complétion. Le backend UDP sous Linux soumet et traite les opérations par lots et détecte les options disponibles sur le noyau.
 4. **Protocoles.** Les composants QUIC et WebTransport s’appuient sur `quiche`, fourni avec le dépôt. Le moteur expose des interfaces de bas niveau pour associer la logique du protocole aux ressources du shard et au backend.
 
 L’intégrateur compose le cycle de vie du shard, appelle le moteur synchrone et choisit comment transmettre le travail à ses propres threads ou à un exécuteur asynchrone comme Tokio. La façade `Io`, les événements empruntés jusqu’au prochain `poll()` et la passerelle `zero-io-async` sont en conception. [Architecture](docs/book/concepts/05-architecture.md) · [Intégration asynchrone](docs/book/runtime/12-async-zeroruntime.md)
 
+Sous Linux, la conception couvre aussi AF_XDP et une pile TCP expérimentale en espace utilisateur. [AF_XDP](docs/book/runtime/12b-af-xdp-runtime.md) · [TCP en espace utilisateur](docs/book/runtime/12c-userspace-tcp.md)
+
 ## Périmètre réseau
 
-| Domaine | Disponible aujourd’hui | En conception |
-| --- | --- | --- |
-| UDP | Backend Linux `io_uring`, réception et émission par lots, suivi des complétions. | API UDP haut niveau et multicast avec sélection de source. |
-| QUIC | Composants serveur pour les connexions, flux et datagrammes. Le mode QUIC direct négocie l’ALPN `c1` et utilise un format de messages propre au transport. | API serveur et client généraliste, orchestration et API de routage multi-shard. |
-| WebTransport | Composants serveur sur QUIC et HTTP/3 (`h3`). L’ouverture utilise `Extended CONNECT` et le chemin actuel gère une session WebTransport par connexion QUIC. | Façade serveur et API client. |
-| Autres protocoles | Les composants HTTP/3 servent le chemin WebTransport. | TCP, HTTP client et serveur, WebSocket, résolution DNS et intégration TLS de plus haut niveau. |
-| Backends | Linux `io_uring`. | AF_XDP sur Linux, kqueue sur macOS et RIO avec IOCP sur Windows. |
+![Périmètre réseau de ZeroIO par famille. Les composants disponibles couvrent UDP sous Linux et les briques serveur QUIC et WebTransport de bas niveau.](docs/assets/network-scope.fr.svg)
 
-Le livre présente aussi des conceptions pour REST, gRPC, MQTT, Redis, SMTP, FTP, FIX/SBE, NTP, mDNS et SOCKS5. [Feuille de route](docs/book/reference/20-roadmap.md) · [Recettes de conception](docs/book/SUMMARY.md)
+La conception propose un modèle commun pour recevoir des datagrammes, traiter des flux et distribuer des événements à plusieurs familles de protocoles. Chaque famille a son propre état d’avancement.
+
+| Famille | Périmètre de conception |
+| --- | --- |
+| Transport et IPC local | Sockets IPv4 et IPv6, UDP, TCP, sockets Unix et multicast, y compris avec sélection de source |
+| Transport sécurisé et Web | Clients et serveurs QUIC et WebTransport, HTTP/1.1, HTTP/2, HTTP/3, WebSocket, TLS, STARTTLS et rechargement des certificats |
+| API applicatives | REST et gRPC, SMTP avec MIME, FTP avec FTPS |
+| Messagerie et données | MQTT 3.1.1 et 5, Redis RESP2 et RESP3, FIX et SBE |
+| Services réseau | DNS avec DoT et DoH, mDNS et DNS-SD, NTP et SNTP, SOCKS5 |
+
+Aujourd’hui, le backend UDP sous Linux gère les paquets IPv4 et IPv6, les opérations par lots, la détection de capacités et des options de regroupement et de segmentation UDP. Les briques QUIC serveur couvrent le routage des paquets, les flux et les datagrammes. Les sessions QUIC directes utilisent le profil applicatif `c1`. Les composants WebTransport serveur gèrent l’ouverture de session via HTTP/3 Extended CONNECT et le framing, à raison d’une session WebTransport par connexion QUIC.
+
+La référence réseau relie chaque famille aux interfaces proposées et à ses recettes de conception. [Référence complète des protocoles et backends](docs/book/reference/network-scope.fr.md) · [Feuille de route](docs/book/reference/20-roadmap.md)
 
 ## API disponible
 
@@ -76,7 +79,7 @@ Le test `zero_alloc_proof` compte les allocations après échauffement dans les 
 
 ## Démarrage
 
-Utilisez Linux, Rust stable et Cargo. La compilation requiert une chaîne C/C++, Clang, CMake, `pkg-config` et les en-têtes de développement de libelf et zlib. Sous Ubuntu, la CI installe `build-essential`, `clang`, `cmake`, `libelf-dev`, `pkg-config` et `zlib1g-dev`. Les tests du backend Linux requièrent un environnement qui autorise `io_uring`.
+L’implémentation actuelle se compile et s’exécute sous Linux. Utilisez Rust stable et Cargo. La compilation requiert une chaîne C/C++, Clang, CMake, `pkg-config` et les en-têtes de développement de libelf et zlib. Sous Ubuntu, la CI installe `build-essential`, `clang`, `cmake`, `libelf-dev`, `pkg-config` et `zlib1g-dev`. Les tests du backend nécessitent un environnement qui autorise `io_uring`.
 
 Depuis la racine du dépôt, compilez le crate, exécutez les tests de la bibliothèque et ouvrez sa documentation Rust.
 
@@ -100,6 +103,7 @@ cargo +stable run --locked --features test-mock --example tx_zc_diag
 - [Documents de conception](docs/design/README.md) pour les propositions d’API et de configuration.
 - [Feuille de route](docs/book/reference/20-roadmap.md) pour l’état des backends et des protocoles.
 - [Plateformes](docs/book/platform/13-tiers.md) et [capacités du noyau Linux](docs/book/platform/15-kernel-versions.md).
+- [Référence réseau](docs/book/reference/network-scope.fr.md) et [sockets de flux et mise à niveau TLS](docs/design/stream-and-tls.fr.md).
 - [Référence des exports](src/lib.rs), [module QUIC](src/protocols/quic/mod.rs) et [module WebTransport](src/protocols/webtransport/mod.rs).
 - [Vérifications Linux sur GitHub Actions](https://github.com/charlesbr1/zeroIO/actions/workflows/ci.yml).
 - [Site de ZeroIO](https://0io.xmit.dev/) pour une présentation et une référence de l’API en conception.

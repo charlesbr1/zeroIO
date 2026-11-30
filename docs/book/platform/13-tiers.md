@@ -1,6 +1,6 @@
 ## Platform support
 
-Linux is the current implementation target. The tiers below describe the intended backend and platform coverage as the library develops.
+ZeroIO is designed to use the same transport interfaces on Linux, macOS, and Windows, with native packet I/O on each platform. Linux `io_uring` is the current build and test target. The macOS `kqueue` and Windows RIO / IOCP backends are planned.
 
 | Platform | Backend | Status |
 |---|---|---|
@@ -23,4 +23,4 @@ The proposed [kqueue backend](../runtime/12e-kqueue.md) uses readiness notificat
 
 The proposed [RIO and IOCP backend](../runtime/12f-rio-iocp.md) uses registered buffers for socket I/O and completion ports for notifications. The design aims for common application-level semantics while making platform-specific capabilities visible.
 
-[Why Linux first](14-why-linux.md) explains the choice of `io_uring` for the current backend.
+[Why io_uring is the first backend](14-why-linux.md) explains the choice of `io_uring` for the current backend.

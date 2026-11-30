@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="565" viewBox="0 0 800 565" role="img" aria-labelledby="title description" xml:lang="en">
+  <title id="title">ZeroIO four-layer architecture design</title>
+  <desc id="description">The planned public API and protocol handlers use a common shard engine and native I/O backends for Linux, macOS, and Windows.</desc>
+  <rect x="1" y="1" width="798" height="563" rx="20" fill="#101927" stroke="#33465c" stroke-width="2"/>
+  <defs>
+    <marker id="docs-arrow-down" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
+      <path d="M 0 0 L 9 5 L 0 10" stroke="rgba(255,255,255,0.32)" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <rect x="40" y="20" width="720" height="105" rx="12" fill="rgba(0,212,255,0.06)" stroke="rgba(0,212,255,0.32)"/>
+  <text x="62" y="48" fill="#00d4ff" font-size="11" font-family="ui-monospace,monospace" letter-spacing="2.5">LAYER 1 · PUBLIC API</text>
+  <text x="62" y="80" fill="rgba(255,255,255,0.96)" font-size="14" font-family="ui-monospace,monospace">Io · Event&lt;'poll&gt; · SendBuffer · Config</text>
+  <text x="62" y="105" fill="rgba(255,255,255,0.62)" font-size="13" font-family="ui-monospace,monospace">udp_bind · quic_listen · tcp_listen · http_listen · ws_listen ...</text>
+  <line x1="400" y1="125" x2="400" y2="150" stroke="rgba(255,255,255,0.32)" stroke-width="1.5" marker-end="url(#docs-arrow-down)"/>
+  <rect x="40" y="160" width="720" height="105" rx="12" fill="rgba(177,78,255,0.06)" stroke="rgba(177,78,255,0.32)"/>
+  <text x="62" y="188" fill="#b14eff" font-size="11" font-family="ui-monospace,monospace" letter-spacing="2.5">LAYER 2 · PROTOCOL HANDLERS</text>
+  <text x="62" y="220" fill="rgba(255,255,255,0.96)" font-size="14" font-family="ui-monospace,monospace">UdpHandler · QuicHandler · TcpHandler · HttpHandler · WsHandler · WtHandler</text>
+  <text x="62" y="245" fill="rgba(255,255,255,0.62)" font-size="13" font-family="ui-monospace,monospace">impl ProtocolHandler — translate kernel events ↔ Event variants</text>
+  <line x1="400" y1="265" x2="400" y2="290" stroke="rgba(255,255,255,0.32)" stroke-width="1.5" marker-end="url(#docs-arrow-down)"/>
+  <rect x="40" y="300" width="720" height="105" rx="12" fill="rgba(255,214,10,0.06)" stroke="rgba(255,214,10,0.32)"/>
+  <text x="62" y="328" fill="#ffd60a" font-size="11" font-family="ui-monospace,monospace" letter-spacing="2.5">LAYER 3 · SHARD ENGINE</text>
+  <text x="62" y="360" fill="rgba(255,255,255,0.96)" font-size="14" font-family="ui-monospace,monospace">ShardResources · run_tick() · TxSink · StreamSink</text>
+  <text x="62" y="385" fill="rgba(255,255,255,0.62)" font-size="13" font-family="ui-monospace,monospace">TimerWheel · DirtyQueue · IoEvent</text>
+  <line x1="400" y1="405" x2="400" y2="430" stroke="rgba(255,255,255,0.32)" stroke-width="1.5" marker-end="url(#docs-arrow-down)"/>
+  <rect x="40" y="440" width="720" height="105" rx="12" fill="rgba(48,209,88,0.06)" stroke="rgba(48,209,88,0.32)"/>
+  <text x="62" y="468" fill="#30d158" font-size="11" font-family="ui-monospace,monospace" letter-spacing="2.5">LAYER 4 · I/O BACKENDS</text>
+  <text x="62" y="498" fill="rgba(255,255,255,0.96)" font-size="14" font-family="ui-monospace,monospace">Linux: io_uring + AF_XDP &#160; · &#160; macOS: kqueue &#160; · &#160; Windows: RIO + IOCP</text>
+  <text x="62" y="525" fill="rgba(255,255,255,0.62)" font-size="13" font-family="ui-monospace,monospace">PacketBackend + ShardBacking traits — single seam, multiple impls</text>
+</svg>

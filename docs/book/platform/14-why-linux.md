@@ -1,54 +1,19 @@
-## Why Linux first
+## Why `io_uring` is the first backend
 
-Linux is the first implementation target because `io_uring` offers shared
-submission and completion rings, batching, and buffer registration. These
-features let selected paths avoid repeated allocation, copies, and syscalls.
+The ZeroIO design uses native packet I/O on Linux, macOS, and Windows behind a shared transport interface. Linux is the first implementation because `io_uring` provides shared submission and completion queues, batching, and registration of selected resources. These are useful building blocks for a packet path built around explicit buffer ownership.
 
-### What io_uring uniquely provides
+### Linux capabilities
 
-- **Submission queue (SQ) and completion queue (CQ) shared with the kernel
-  via mmap**. No syscall to read or write entries — userspace produces SQEs
-  by writing to the ring, kernel produces CQEs by writing to the same shared
-  memory. Coordination via single MOV instructions to memory-mapped
-  cache-coherent slots.
-- **`SQPOLL`** : a kernel thread polls the SQ ring. You write SQEs and
-  literally make zero syscalls on the TX hot path. Throughput-critical paths
-  pay no `enter` cost.
-- **Provided buffer ring (`BUF_RING`)** : you pre-register your pool slots
-  with the ring ; the kernel writes incoming packet data directly into your
-  slots and tells you which one in the CQE. True zero-copy RX.
-- **Registered file descriptors** : `accept_multi` returns connection FDs
-  that are pre-registered (no `dup2`, no `fcntl(F_SETFL)`, no kernel-side fd
-  table churn). Subsequent `read` / `write` on these FDs is faster.
-- **`SENDMSG_ZC` (zero-copy send)** : kernel transmits directly from your
-  buffer, signals completion when the NIC has DMA'd. One memcpy budget on
-  TX collapses to zero (just user→pool slot, then DMA).
-- **NAPI busy-poll** : pin a kernel-side polling thread to spin instead of
-  sleep waiting for NIC DMA. Sub-microsecond RX latency floors when you can
-  afford the CPU.
-- **`IORING_OP_FUTEX_WAIT`** : kernel waits on a userspace futex from the
-  ring. Cross-process wakeup with no `futex()` syscall on the wakee side.
+| Capability | Role |
+| --- | --- |
+| Submission and completion rings | Submit and reap groups of operations without making a separate syscall for each one. |
+| Registered and provided buffers | Reuse storage and let the receive path select buffers from a pool. The operation and kernel determine which copies occur. |
+| SQPOLL and NAPI busy-poll | Optional modes for changing when work is submitted or when receive processing wakes. Their use depends on kernel capabilities and the intended CPU budget. |
+| Zero-copy send | A supported send path can retain the submitted buffer until the kernel signals that the application can reuse it. |
+| Wakeup and timing operations | Coordinate sleeping and tick scheduling with kernel operations when the host exposes the required features. |
 
-### What kqueue / RIO don't have
+The Linux backend probes capabilities on startup. The [kernel feature matrix](15-kernel-versions.md) describes the kernel and feature constraints. The [benchmark guide](../reference/23-benchmarks.md) describes how to record and compare results under stated conditions.
 
-- `kqueue` is event readiness only. Once you know a socket is readable, you
-  still call `recvmsg`, which is a syscall, which copies kernel buffer →
-  user buffer. There's no `BUF_RING` equivalent.
-- RIO has registered buffers (closer parity than kqueue), but completion
-  notification still goes through IOCP, which is one or more syscalls
-  per batch. The combination doesn't reach io_uring's shared-ring throughput.
+### Native paths for macOS and Windows
 
-The [planned platform backends](13-tiers.md) use their native interfaces
-and expose the capabilities available on each platform.
-
-### Why kernel ≥ 6.7
-
-`IORING_OP_FUTEX_WAIT` landed in 6.7. It's load-bearing for cross-process
-wakeup without paying a `futex()` syscall on the waker. The provided buffer
-ring (`BUF_RING`) landed in 5.19. `SENDMSG_ZC` in 6.0. We could have
-fragmented support across kernel versions ; instead, we picked one floor and
-held it.
-
-The public API design uses Linux 6.7 as its baseline. See the [kernel
-feature matrix](15-kernel-versions.md) for individual capabilities and the
-runtime probe.
+The macOS design uses kqueue readiness notifications and socket reads and writes. The Windows design uses Registered I/O and completion ports. Each backend can expose its own capabilities while sharing the same application-facing transport concepts. [Platform support](13-tiers.md)

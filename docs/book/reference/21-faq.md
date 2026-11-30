@@ -14,7 +14,7 @@ One thread owns each shard's I/O state. It processes events and manages buffer l
 
 ### Which platforms are supported?
 
-Linux is the current target. The [platform roadmap](../platform/13-tiers.md) outlines proposed kqueue support on macOS and RIO with IOCP on Windows.
+The architecture targets Linux, macOS, and Windows through native I/O backends. Linux `io_uring` is available today. The [platform roadmap](../platform/13-tiers.md) covers planned `kqueue` support on macOS and RIO / IOCP on Windows.
 
 ### Is it production-ready?
 

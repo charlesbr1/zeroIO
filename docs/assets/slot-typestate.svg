@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="360" viewBox="0 0 800 360" role="img" aria-labelledby="title description" xml:lang="en">
+  <title id="title">Packet slot state machine</title>
+  <desc id="description">A transmit slot moves from Reserved through Committed, InFlight, and Completed before release. The receive path goes from Borrowed to SharedRead and returns to free on the last drop.</desc>
+  <rect x="1" y="1" width="798" height="358" rx="20" fill="#101927" stroke="#33465c" stroke-width="2"/>
+  <defs>
+    <marker id="docs-arrow-r" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
+      <path d="M 0 0 L 9 5 L 0 10" stroke="rgba(255,255,255,0.36)" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+    </marker>
+  </defs>
+  <text x="20" y="22" fill="rgba(255,255,255,0.5)" font-size="11" font-family="ui-monospace,monospace" letter-spacing="2.5">SLOT&lt;S&gt; STATE MACHINE — typestate, enforced at compile time</text>
+  <text x="20" y="60" fill="#00d4ff" font-size="10" font-family="ui-monospace,monospace" letter-spacing="2.5">TX PATH</text>
+  <g font-family="ui-monospace,monospace" font-size="13" fill="#00d4ff" text-anchor="middle">
+    <rect x="20" y="70" width="120" height="44" rx="8" fill="rgba(0,212,255,0.06)" stroke="rgba(0,212,255,0.4)"/>
+    <text x="80" y="98">Reserved</text>
+    <rect x="180" y="70" width="120" height="44" rx="8" fill="rgba(0,212,255,0.06)" stroke="rgba(0,212,255,0.4)"/>
+    <text x="240" y="98">Committed</text>
+    <rect x="340" y="70" width="120" height="44" rx="8" fill="rgba(0,212,255,0.06)" stroke="rgba(0,212,255,0.4)"/>
+    <text x="400" y="98">InFlight</text>
+    <rect x="500" y="70" width="120" height="44" rx="8" fill="rgba(0,212,255,0.06)" stroke="rgba(0,212,255,0.4)"/>
+    <text x="560" y="98">Completed</text>
+  </g>
+  <line x1="140" y1="92" x2="178" y2="92" stroke="rgba(255,255,255,0.36)" stroke-width="1.5" marker-end="url(#docs-arrow-r)"/>
+  <text x="159" y="84" fill="rgba(255,255,255,0.5)" font-size="10" text-anchor="middle" font-family="ui-monospace,monospace">commit</text>
+  <line x1="300" y1="92" x2="338" y2="92" stroke="rgba(255,255,255,0.36)" stroke-width="1.5" marker-end="url(#docs-arrow-r)"/>
+  <text x="319" y="84" fill="rgba(255,255,255,0.5)" font-size="10" text-anchor="middle" font-family="ui-monospace,monospace">submit</text>
+  <line x1="460" y1="92" x2="498" y2="92" stroke="rgba(255,255,255,0.36)" stroke-width="1.5" marker-end="url(#docs-arrow-r)"/>
+  <text x="479" y="84" fill="rgba(255,255,255,0.5)" font-size="10" text-anchor="middle" font-family="ui-monospace,monospace">CQE</text>
+  <g font-family="ui-monospace,monospace" font-size="13" fill="rgba(255,255,255,0.62)" text-anchor="middle">
+    <rect x="660" y="70" width="120" height="44" rx="8" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.18)"/>
+    <text x="720" y="98">(free)</text>
+  </g>
+  <line x1="620" y1="92" x2="658" y2="92" stroke="rgba(255,255,255,0.36)" stroke-width="1.5" marker-end="url(#docs-arrow-r)"/>
+  <text x="639" y="84" fill="rgba(255,255,255,0.5)" font-size="10" text-anchor="middle" font-family="ui-monospace,monospace">release</text>
+  <text x="20" y="190" fill="#ffd60a" font-size="10" font-family="ui-monospace,monospace" letter-spacing="2.5">RX PATH</text>
+  <g font-family="ui-monospace,monospace" font-size="13" fill="#ffd60a" text-anchor="middle">
+    <rect x="180" y="200" width="120" height="60" rx="8" fill="rgba(255,214,10,0.06)" stroke="rgba(255,214,10,0.4)"/>
+    <text x="240" y="226">Borrowed</text>
+    <text x="240" y="247" font-size="10" fill="rgba(255,255,255,0.5)">RX read borrow</text>
+    <rect x="340" y="200" width="120" height="60" rx="8" fill="rgba(255,214,10,0.06)" stroke="rgba(255,214,10,0.4)"/>
+    <text x="400" y="226">SharedRead</text>
+    <text x="400" y="247" font-size="10" fill="rgba(255,255,255,0.5)">×N refs (GRO)</text>
+  </g>
+  <line x1="300" y1="230" x2="338" y2="230" stroke="rgba(255,255,255,0.36)" stroke-width="1.5" marker-end="url(#docs-arrow-r)"/>
+  <text x="320" y="190" fill="rgba(255,255,255,0.62)" font-size="10" text-anchor="middle" font-family="ui-monospace,monospace">share_into&lt;N&gt; — GRO fanout</text>
+  <path d="M 400 260 V 295 H 720 V 114" stroke="rgba(255,255,255,0.32)" stroke-width="1.2" stroke-dasharray="3,4" fill="none" marker-end="url(#docs-arrow-r)"/>
+  <text x="560" y="289" fill="rgba(255,255,255,0.45)" font-size="10" text-anchor="middle" font-family="ui-monospace,monospace">last drop → free</text>
+  <text x="20" y="320" fill="rgba(255,255,255,0.5)" font-size="11" font-family="ui-monospace,monospace">Compile-time enforcement : <tspan fill="rgba(255,255,255,0.85)">submit() exists only on Slot&lt;_,_,Committed&gt;</tspan>, not on Reserved or InFlight.</text>
+  <text x="20" y="342" fill="rgba(255,255,255,0.5)" font-size="11" font-family="ui-monospace,monospace">No runtime check, no panic, no UB. The illegal transition is uncompilable.</text>
+</svg>

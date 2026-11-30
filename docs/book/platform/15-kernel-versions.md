@@ -131,5 +131,4 @@ Server 2019 or later.
 
 ### Summary
 
-Linux is the current target. macOS 14 and Windows 10 version 1809 are
-baselines for planned backends.
+Linux is the current build and test platform. The macOS and Windows sections describe proposed backend requirements. See the [platform roadmap](13-tiers.md) for implementation status.

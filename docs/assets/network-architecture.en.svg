@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="360" viewBox="0 0 760 360" role="img" aria-labelledby="title description" xml:lang="en">
+  <title id="title">ZeroIO cross-platform architecture</title>
+  <desc id="description">Native I/O adapters connect to a shared transport design. Linux with io_uring is available. macOS with kqueue and Windows with RIO and IOCP are planned. The shared design has packet pools, a shard runtime, and bounded queues. The application drives the I/O loop.</desc>
+
+  <rect x="1" y="1" width="758" height="358" rx="20" fill="#101927" stroke="#33465c" stroke-width="2"/>
+
+  <g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M142 151v22h238v20m-5-5 5 5 5-5" stroke="#66ddb0"/>
+    <path d="M380 151v22m238-22v22H380" stroke="#8299b6" stroke-dasharray="5 6"/>
+  </g>
+
+  <g font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+    <text x="32" y="41" fill="#f4f7fb" font-size="24" font-weight="650">Native I/O adapters</text>
+
+    <rect x="32" y="59" width="220" height="92" rx="12" fill="#14332f" stroke="#55be99" stroke-width="1.5"/>
+    <rect x="270" y="59" width="220" height="92" rx="12" fill="#192638" stroke="#647d9a" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <rect x="508" y="59" width="220" height="92" rx="12" fill="#192638" stroke="#647d9a" stroke-width="1.5" stroke-dasharray="5 4"/>
+
+    <g fill="#f4f7fb" font-size="22" font-weight="650">
+      <text x="50" y="88">Linux</text>
+      <text x="288" y="88">macOS</text>
+      <text x="526" y="88">Windows</text>
+    </g>
+    <g fill="#d9e7f7" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="17">
+      <text x="50" y="113">io_uring</text>
+      <text x="288" y="113">kqueue</text>
+      <text x="526" y="113">RIO / IOCP</text>
+    </g>
+    <g font-size="16" font-weight="600">
+      <text x="50" y="135" fill="#83efbf">Available</text>
+      <text x="288" y="135" fill="#b9cce1">Planned</text>
+      <text x="526" y="135" fill="#b9cce1">Planned</text>
+    </g>
+
+    <rect x="32" y="194" width="696" height="125" rx="14" fill="#182638" stroke="#48617c" stroke-width="1.5"/>
+    <text x="50" y="227" fill="#f4f7fb" font-size="23" font-weight="650">Shared transport core</text>
+    <g fill="#22364d">
+      <rect x="50" y="242" width="200" height="59" rx="9"/>
+      <rect x="280" y="242" width="200" height="59" rx="9"/>
+      <rect x="510" y="242" width="200" height="59" rx="9"/>
+    </g>
+    <g fill="none" stroke="#adc7e5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M257 272h16m-12-4-4 4 4 4m8-8 4 4-4 4"/>
+      <path d="M487 272h16m-12-4-4 4 4 4m8-8 4 4-4 4"/>
+    </g>
+    <g fill="#f4f7fb" font-size="18" font-weight="650" text-anchor="middle">
+      <text x="150" y="266">Packet pools</text>
+      <text x="380" y="266">Shard runtime</text>
+      <text x="610" y="266">Bounded queues</text>
+    </g>
+    <g fill="#c9daed" font-size="16" text-anchor="middle">
+      <text x="150" y="288">Reusable buffers</text>
+      <text x="380" y="288">Protocol state</text>
+      <text x="610" y="288">Commands and events</text>
+      <text x="380" y="344">The application drives the I/O loop</text>
+    </g>
+  </g>
+</svg>

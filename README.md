@@ -2,26 +2,21 @@
 
 **English** · [Français](README.fr.md)
 
-ZeroIO is a Rust network transport library for explicit buffer ownership and shard-based I/O. It gives applications control over how packets are received, queued, processed, and released. The current library provides a UDP backend built on Linux `io_uring`, a shard runtime, and low-level server components for QUIC and WebTransport.
+ZeroIO is a Rust network transport library designed for **Linux, macOS, and Windows**. Its architecture separates native packet I/O from buffer ownership, protocol processing, and shard scheduling.
+
+The current crate provides UDP over Linux `io_uring`, reusable buffers, a shard runtime, and low-level server components for QUIC and WebTransport. The native `kqueue` backend for macOS and the RIO / IOCP backend for Windows are planned. [Platform roadmap](docs/book/platform/13-tiers.md)
 
 [Project website](https://0io.xmit.dev/) · [Documentation book](docs/book/SUMMARY.md) · [API and configuration design](docs/design/README.md) · [Roadmap](docs/book/reference/20-roadmap.md)
 
 ## Architecture
 
-A shard owns its connection state and processes work in synchronous ticks. The application controls the thread, the socket polling and submission loop, and how transport events are passed to its own code. Bounded queues and pools make capacity and backpressure visible at that boundary.
+![ZeroIO architecture showing native I/O backends connected to a shared transport core. Linux io_uring is available. macOS kqueue and Windows RIO / IOCP are planned.](docs/assets/network-architecture.en.svg)
 
-```mermaid
-flowchart LR
-    udp["UDP socket"] <--> uring["Linux io_uring"]
-    uring <--> slots["Packet slots"]
-    slots <--> application["Application I/O loop"]
-    application <--> shard["Shard and protocol state"]
-    shard <--> queues["Bounded command and event queues"]
-```
+A shard owns its connection state and processes work in synchronous ticks. The application controls the thread, the socket polling and submission loop, and how transport events are passed to its own code. Bounded queues and pools make capacity and backpressure visible at that boundary.
 
 | Layer | Role |
 | --- | --- |
-| Linux packet I/O | The `io_uring` UDP backend submits socket operations and processes completions in batches. It probes kernel capabilities before enabling optional paths. |
+| Packet I/O backends | `PacketBackend` defines the common interface for operations and completions. The Linux implementation submits UDP operations in batches and probes kernel capabilities before enabling optional paths. |
 | Buffer ownership | Pools reuse packet and payload storage. Rust types distinguish a reserved buffer, a committed send, an in-flight operation, and a borrowed receive. Completion and drop paths return slots to their pools. |
 | Shard runtime | `run_tick` drains commands and responses, processes connection work, flushes pending sends, and advances timers. The caller handles polling and wakeups around the tick. |
 | Protocol layer | QUIC receive routing, connection state, and stream and datagram helpers build on `quiche`. The WebTransport layer handles HTTP/3 session establishment and framing. |
@@ -29,17 +24,25 @@ flowchart LR
 
 The design targets low allocation, copy, and lock overhead on hot paths. Buffer ownership, queue capacities, and the application boundary are described in the [architecture guide](docs/book/concepts/05-architecture.md), [pool system](docs/book/concepts/06-pool-system.md), and [shard runtime design](docs/book/runtime/10-single-vs-cluster.md).
 
+The proposed `Io` facade exposes a common polling and event model. The async bridge design describes how the synchronous I/O engine could connect to Tokio and Tower. Linux design work also covers AF_XDP and an experimental userspace TCP stack. [Public API proposal](docs/design/PLAN-STEP173-ZERO-IO-RENAME-API.md) · [Async bridge](docs/book/runtime/12-async-zeroruntime.md) · [AF_XDP](docs/book/runtime/12b-af-xdp-runtime.md) · [Userspace TCP](docs/book/runtime/12c-userspace-tcp.md)
+
 ## Network scope
 
-| Area | Available in the library | In design |
-| --- | --- | --- |
-| Platforms | Linux `io_uring` UDP backend | macOS with kqueue, Windows with RIO and IOCP, and an alternative Linux AF_XDP backend |
-| Datagram I/O | UDP send and receive batches, capability probing, optional UDP GRO and segmentation paths, and ingress filtering | High-level `udp_bind` API and additional socket modes |
-| QUIC | Server-side packet routing, connection state, timers, streams, and datagrams. Raw sessions use the `c1` ALPN and its application framing. | High-level server API, QUIC client, and a reusable application runtime bridge |
-| WebTransport | Server-side HTTP/3 Extended CONNECT, session framing, streams, and datagrams. The current model uses one WebTransport session per QUIC connection. | Client API, expanded session support, and full application examples |
-| Higher-level protocols | HTTP/3 helpers used for WebTransport session setup | TCP, general-purpose HTTP, WebSocket, DNS, TLS integration, and companion protocol libraries |
+![ZeroIO network design scope by family. The currently available components are Linux UDP and low-level QUIC and WebTransport server components.](docs/assets/network-scope.en.svg)
 
-The [protocol recipes](docs/book/SUMMARY.md) and [roadmap](docs/book/reference/20-roadmap.md) cover the proposed `Io` facade and the wider protocol design, including REST, gRPC, MQTT, Redis, SMTP, FTP, and FIX. Proposed examples describe the intended API.
+The design gives applications a common model for receiving datagrams, handling streams, and dispatching events across multiple protocol families. Each family has a different implementation status.
+
+| Family | Design scope |
+| --- | --- |
+| Transport and local IPC | IPv4 and IPv6 sockets, UDP, TCP, Unix-domain sockets, and multicast including source-specific multicast |
+| Secure transport and web | QUIC and WebTransport clients and servers, HTTP/1.1, HTTP/2, HTTP/3, WebSocket, TLS, STARTTLS, and certificate reloading |
+| Application APIs | REST and gRPC, SMTP with MIME, and FTP with FTPS |
+| Messaging and data | MQTT 3.1.1 and 5, Redis RESP2 and RESP3, FIX, and SBE |
+| Network services | DNS with DoT and DoH, mDNS and DNS-SD, NTP and SNTP, and SOCKS5 |
+
+Today the Linux UDP backend exposes IPv4 and IPv6 packet I/O, batching, capability probing, and optional UDP GRO and segmentation. The low-level QUIC server implements packet routing and stream and datagram processing. Raw QUIC sessions use the `c1` application profile. The WebTransport server components implement HTTP/3 Extended CONNECT and session framing, with one WebTransport session per QUIC connection.
+
+The network reference links each family to its proposed interfaces and design recipes. [Complete protocol and backend reference](docs/book/reference/network-scope.md) · [Roadmap](docs/book/reference/20-roadmap.md)
 
 ## Public interfaces
 
@@ -65,7 +68,7 @@ The [benchmark guide](docs/book/reference/23-benchmarks.md) lists the workloads 
 
 ## Build and inspect the API
 
-Use Linux with access to `io_uring`, stable Rust and Cargo, a C/C++ toolchain, Clang, CMake, and the libelf development headers. On Ubuntu, the build dependencies are `build-essential clang cmake libelf-dev pkg-config zlib1g-dev`.
+The current implementation builds and runs on Linux. Use a host with access to `io_uring`, stable Rust and Cargo, a C/C++ toolchain, Clang, CMake, and the libelf development headers. On Ubuntu, the build dependencies are `build-essential clang cmake libelf-dev pkg-config zlib1g-dev`.
 
 ```sh
 git clone https://github.com/charlesbr1/zeroIO.git
@@ -88,6 +91,7 @@ cargo +stable run --locked --features test-mock --example tx_zc_diag
 | Design goals, buffer lifetimes, and polling | [Concepts and runtime](docs/book/SUMMARY.md) |
 | Low-level APIs and protocol implementations | [Library exports](src/lib.rs), [QUIC module](src/protocols/quic/mod.rs), [WebTransport module](src/protocols/webtransport/mod.rs) |
 | Platform status and kernel capabilities | [Platform support](docs/book/platform/13-tiers.md), [kernel requirements](docs/book/platform/15-kernel-versions.md) |
+| Network scope and protocol designs | [Protocol and backend reference](docs/book/reference/network-scope.md), [stream sockets and TLS upgrades](docs/design/stream-and-tls.md) |
 | Proposed higher-level API and configuration | [Design documents](docs/design/README.md), [project website](https://0io.xmit.dev/) |
 | Measurement and validation | [Benchmark guide](docs/book/reference/23-benchmarks.md), [Linux CI](https://github.com/charlesbr1/zeroIO/actions/workflows/ci.yml) |
 

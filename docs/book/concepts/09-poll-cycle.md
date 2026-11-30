@@ -8,51 +8,7 @@ TX is flushed, and when timers fire.
 
 ### Phases, in order
 
-<div class="docs-svg-wrap">
-<svg class="docs-svg" viewBox="0 0 800 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="poll cycle">
-  <defs>
-    <marker id="docs-arrow-cyc" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
-      <path d="M 0 0 L 9 5 L 0 10" stroke="rgba(255,255,255,0.36)" stroke-width="1.5" fill="none" stroke-linecap="round"/>
-    </marker>
-  </defs>
-  <text x="20" y="22" fill="rgba(255,255,255,0.5)" font-size="11" font-family="ui-monospace,monospace" letter-spacing="2.5">poll(timeout) — six phases per tick, fixed order</text>
-  <g font-family="ui-monospace,monospace" font-size="12" fill="rgba(255,255,255,0.96)" text-anchor="middle">
-    <rect x="20" y="60" width="120" height="60" rx="10" fill="rgba(0,212,255,0.06)" stroke="rgba(0,212,255,0.4)"/>
-    <text x="80" y="82" font-size="11" fill="rgba(0,212,255,0.9)" letter-spacing="2">1 · RELEASE</text>
-    <text x="80" y="100">release_guards</text>
-    <text x="80" y="115" font-size="10" fill="rgba(255,255,255,0.5)">prev tick slots</text>
-    <rect x="160" y="60" width="120" height="60" rx="10" fill="rgba(94,142,255,0.06)" stroke="rgba(94,142,255,0.4)"/>
-    <text x="220" y="82" font-size="11" fill="rgba(94,142,255,0.9)" letter-spacing="2">2 · SUBMIT</text>
-    <text x="220" y="100">io_uring_enter</text>
-    <text x="220" y="115" font-size="10" fill="rgba(255,255,255,0.5)">block ≤ timeout</text>
-    <rect x="300" y="60" width="120" height="60" rx="10" fill="rgba(177,78,255,0.06)" stroke="rgba(177,78,255,0.4)"/>
-    <text x="360" y="82" font-size="11" fill="rgba(177,78,255,0.9)" letter-spacing="2">3 · DRAIN</text>
-    <text x="360" y="100">drain_cqe</text>
-    <text x="360" y="115" font-size="10" fill="rgba(255,255,255,0.5)">route to handlers</text>
-    <rect x="440" y="60" width="120" height="60" rx="10" fill="rgba(255,214,10,0.06)" stroke="rgba(255,214,10,0.4)"/>
-    <text x="500" y="82" font-size="11" fill="rgba(255,214,10,0.9)" letter-spacing="2">4 · DIRTY</text>
-    <text x="500" y="100">process_dirty</text>
-    <text x="500" y="115" font-size="10" fill="rgba(255,255,255,0.5)">state machines</text>
-    <rect x="580" y="60" width="120" height="60" rx="10" fill="rgba(255,159,10,0.06)" stroke="rgba(255,159,10,0.4)"/>
-    <text x="640" y="82" font-size="11" fill="rgba(255,159,10,0.9)" letter-spacing="2">5 · FLUSH</text>
-    <text x="640" y="100">flush_tx</text>
-    <text x="640" y="115" font-size="10" fill="rgba(255,255,255,0.5)">drain TxSink</text>
-  </g>
-  <line x1="140" y1="90" x2="158" y2="90" stroke="rgba(255,255,255,0.36)" stroke-width="1.5" marker-end="url(#docs-arrow-cyc)"/>
-  <line x1="280" y1="90" x2="298" y2="90" stroke="rgba(255,255,255,0.36)" stroke-width="1.5" marker-end="url(#docs-arrow-cyc)"/>
-  <line x1="420" y1="90" x2="438" y2="90" stroke="rgba(255,255,255,0.36)" stroke-width="1.5" marker-end="url(#docs-arrow-cyc)"/>
-  <line x1="560" y1="90" x2="578" y2="90" stroke="rgba(255,255,255,0.36)" stroke-width="1.5" marker-end="url(#docs-arrow-cyc)"/>
-  <g font-family="ui-monospace,monospace" font-size="12" fill="rgba(255,255,255,0.96)" text-anchor="middle">
-    <rect x="580" y="180" width="120" height="60" rx="10" fill="rgba(48,209,88,0.06)" stroke="rgba(48,209,88,0.4)"/>
-    <text x="640" y="202" font-size="11" fill="rgba(48,209,88,0.9)" letter-spacing="2">6 · TIMERS</text>
-    <text x="640" y="220">fire_timers</text>
-    <text x="640" y="235" font-size="10" fill="rgba(255,255,255,0.5)">TimerWheel.tick</text>
-  </g>
-  <line x1="640" y1="120" x2="640" y2="178" stroke="rgba(255,255,255,0.36)" stroke-width="1.5" marker-end="url(#docs-arrow-cyc)"/>
-  <path d="M 580 210 H 80 V 122" stroke="rgba(255,255,255,0.32)" stroke-width="1.2" stroke-dasharray="4,4" fill="none" marker-end="url(#docs-arrow-cyc)"/>
-  <text x="320" y="280" fill="rgba(255,255,255,0.5)" font-size="10" text-anchor="middle" font-family="ui-monospace,monospace">return → caller drains next_event() → next poll() releases this tick's slots</text>
-</svg>
-</div>
+![Design preview of the six phases of the proposed Io poll cycle](../../assets/poll-cycle-design.svg)
 
 ### 1. Release guards
 

@@ -1,6 +1,6 @@
 # ZeroIO documentation book
 
-ZeroIO is a Linux-first network transport library. The current crate includes packet pools, a shard runtime, a Linux `io_uring` UDP backend, and low-level QUIC and WebTransport server components.
+ZeroIO is a network transport library designed for Linux, macOS, and Windows. A common I/O interface connects native backends to the transport engine. The current crate includes packet pools, a shard runtime, a Linux `io_uring` UDP backend, and low-level QUIC and WebTransport server components. The macOS and Windows backends are planned. [Platform roadmap](platform/13-tiers.md)
 
 The examples and recipes that use `Io` describe the proposed higher-level API. See the [roadmap](reference/20-roadmap.md) for implementation status and the [repository README](../../README.md) for build instructions.
 
@@ -55,7 +55,7 @@ The examples and recipes that use `Io` describe the proposed higher-level API. S
 ## Platform
 
 - [Platform support](platform/13-tiers.md)
-- [Why Linux first](platform/14-why-linux.md)
+- [Why io_uring is the first backend](platform/14-why-linux.md)
 - [Kernel requirements](platform/15-kernel-versions.md)
 
 ## Philosophy
@@ -114,6 +114,8 @@ The examples and recipes that use `Io` describe the proposed higher-level API. S
 
 ## Reference
 
+- [Protocol and backend reference](reference/network-scope.md)
+- [Référence réseau](reference/network-scope.fr.md)
 - [Roadmap](reference/20-roadmap.md)
 - [FAQ](reference/21-faq.md)
 - [Resources](reference/22-resources.md)

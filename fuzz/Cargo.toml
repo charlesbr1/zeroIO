@@ -1,0 +1,24 @@
+[package]
+name = "zero-io-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+# Isolé du workspace parent — cargo-fuzz gère sa propre résolution.
+[workspace]
+
+[dependencies]
+libfuzzer-sys = "0.4"
+
+[dependencies.zero-io]
+path = ".."
+
+[[bin]]
+name = "fuzz_wt_decode"
+path = "fuzz_targets/fuzz_wt_decode.rs"
+test = false
+doc = false
+bench = false

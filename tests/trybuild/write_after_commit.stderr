@@ -1,0 +1,14 @@
+error[E0599]: no method named `as_mut_slice` found for struct `Slot<S>` in the current scope
+  --> tests/trybuild/write_after_commit.rs:61:30
+   |
+36 | struct Slot<S> {
+   | -------------- method `as_mut_slice` not found for this struct
+...
+61 |     let _m: &mut [u8] = slot.as_mut_slice();
+   |                              ^^^^^^^^^^^^
+   |
+help: there is a method `as_slice` with a similar name
+   |
+61 -     let _m: &mut [u8] = slot.as_mut_slice();
+61 +     let _m: &mut [u8] = slot.as_slice();
+   |

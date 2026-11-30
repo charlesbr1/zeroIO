@@ -1,0 +1,17 @@
+error[E0277]: `NonNull<u8>` cannot be shared between threads safely
+  --> tests/compile_fail/slot_shared_not_sync.rs:48:19
+   |
+48 |     assert_sync::<Slot<SharedRead>>();
+   |                   ^^^^^^^^^^^^^^^^ `NonNull<u8>` cannot be shared between threads safely
+   |
+   = help: within `Slot<SharedRead>`, the trait `Sync` is not implemented for `NonNull<u8>`
+note: required because it appears within the type `Slot<SharedRead>`
+  --> tests/compile_fail/slot_shared_not_sync.rs:35:8
+   |
+35 | struct Slot<S> {
+   |        ^^^^
+note: required by a bound in `assert_sync`
+  --> tests/compile_fail/slot_shared_not_sync.rs:41:19
+   |
+41 | fn assert_sync<T: Sync>() {}
+   |                   ^^^^ required by this bound in `assert_sync`

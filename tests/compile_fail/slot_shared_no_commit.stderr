@@ -1,0 +1,8 @@
+error[E0599]: no method named `commit` found for struct `Slot<S>` in the current scope
+  --> tests/compile_fail/slot_shared_no_commit.rs:51:44
+   |
+27 | struct Slot<S> {
+   | -------------- method `commit` not found for this struct
+...
+51 |     let _committed: Slot<Committed> = slot.commit(42);
+   |                                            ^^^^^^ method not found in `Slot<SharedRead>`

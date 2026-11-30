@@ -1,0 +1,29 @@
+error[E0521]: borrowed data escapes outside of closure
+  --> tests/trybuild/brand_handle_mismatch.rs:74:13
+   |
+68 |         let item_a = pool_a.acquire();
+   |             ------ `item_a` declared here, outside of the closure body
+69 |         handle_b.with_brand(|pool_b| {
+   |                              ------ `pool_b` is a reference that is only valid in the closure body
+...
+74 |             pool_b.release(item_a);
+   |             ^^^^^^^^^^^^^^^^^^^^^^ `pool_b` escapes the closure body here
+   |
+   = note: requirement occurs because of the type `BrandedItem<'_>`, which makes the generic argument `'_` invariant
+   = note: the struct `BrandedItem<'brand>` is invariant over the parameter `'brand`
+   = help: see <https://doc.rust-lang.org/nomicon/subtyping.html> for more information about variance
+
+error[E0521]: borrowed data escapes outside of closure
+  --> tests/trybuild/brand_handle_mismatch.rs:74:13
+   |
+67 |     handle_a.with_brand(|pool_a| {
+   |                          ------
+   |                          |
+   |                          `pool_a` is a reference that is only valid in the closure body
+   |                          has type `&BrandedPool<'1>`
+...
+74 |             pool_b.release(item_a);
+   |             ^^^^^^^^^^^^^^^^^^^^^^
+   |             |
+   |             `pool_a` escapes the closure body here
+   |             argument requires that `'1` must outlive `'static`

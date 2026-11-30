@@ -1,0 +1,10 @@
+error[E0624]: method `share_into` is private
+  --> tests/compile_fail/slot_borrowed_share_into_private.rs:79:63
+   |
+61 | /             pub(in crate::inner::definition) fn share_into<const N: usize>(
+62 | |                 self,
+63 | |             ) -> [Slot<SharedRead>; N] {
+   | |______________________________________- private method defined here
+...
+79 |       let _siblings: [inner::Slot<inner::SharedRead>; 2] = slot.share_into::<2>();
+   |                                                                 ^^^^^^^^^^ private method

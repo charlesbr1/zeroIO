@@ -1,0 +1,28 @@
+error[E0277]: the trait bound `[(); 0]: NonZeroN` is not satisfied
+  --> tests/compile_fail/share_into_zero.rs:78:28
+   |
+78 |     let _ = s.share_into::<0>();
+   |                            ^ the trait `NonZeroN` is not implemented for `[(); 0]`
+   |
+help: the following other types implement trait `NonZeroN`
+  --> tests/compile_fail/share_into_zero.rs:49:5
+   |
+49 |     impl NonZeroN for [(); 1] {}
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^ `[(); 1]`
+50 |     impl sealed::Sealed for [(); 2] {}
+51 |     impl NonZeroN for [(); 2] {}
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^ `[(); 2]`
+52 |     impl sealed::Sealed for [(); 3] {}
+53 |     impl NonZeroN for [(); 3] {}
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^ `[(); 3]`
+54 |     impl sealed::Sealed for [(); 4] {}
+55 |     impl NonZeroN for [(); 4] {}
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^ `[(); 4]`
+note: required by a bound in `Slot::<inner::Borrowed>::share_into`
+  --> tests/compile_fail/share_into_zero.rs:64:22
+   |
+62 |         pub fn share_into<const N: usize>(self) -> [Slot<SharedRead>; N]
+   |                ---------- required by a bound in this associated function
+63 |         where
+64 |             [(); N]: NonZeroN,
+   |                      ^^^^^^^^ required by this bound in `Slot::<Borrowed>::share_into`

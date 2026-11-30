@@ -1,0 +1,267 @@
+[package]
+name = "zero-io"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.87"
+description = "Low-level network transport with explicit buffer ownership and shard scheduling"
+license = "MIT"
+repository = "https://github.com/charlesbr1/zeroIO"
+homepage = "https://0io.xmit.dev/"
+readme = "README.md"
+
+[features]
+default = ["udp", "quic", "webtransport", "pool-adaptive"]
+udp = []
+tcp = [] # Reserved for the stream transport design.
+quic = ["udp"]
+webtransport = ["quic"]
+websocket = ["tcp"]
+ebpf = []
+tls-ktls = ["tcp"]
+tls-rustls = ["tcp"]
+# Active §172.12.3 pool adaptive sizing (PsiReader + PoolAdaptiveController
+# + cold tick hook). Off = pools statiques au boot (slot_count fige a
+# slot_count_initial, F_SEAL_GROW toujours scelle, zero PSI syscall).
+# Deployments HFT / ultra-low-latency : `default-features = false` +
+# features minimales desirees (dead-code elim prouvee par grep sur
+# `PsiReader`/`PoolAdaptiveController` absents du binaire release).
+pool-adaptive = []
+# §172.x ultra-strict mode : enforce hot path discipline via lints
+# compile-time. Modules `io/hot_path/*` ajoutent `#[cfg_attr(feature =
+# "ultra-strict", forbid(...))]` refusant Box/Vec::with_capacity dynamic/
+# Mutex/Arc/dyn dispatch / missing inline. Recommande pour CI bench-perf
+# pipeline (catch les regressions discipline avant runtime). Pas pour dev
+# normal (decourage rapidement les iterations).
+ultra-strict = []
+# §172a.5.1 — active le `MockBackend` in-crate (`base::mock_backend`) depuis
+# les tests d'intégration externes et benches. Les unit tests in-crate
+# disposent déjà du type via `#[cfg(test)]` implicite.
+test-mock = []
+# §172.11.1d.6b — Bench baseline switch : when enabled, the bench fixture
+# uses an alternative HABSS-disabled code path for criterion delta
+# comparison. Off by default ; CI bench-perf pipeline enables for
+# regression gate (≤ 3 ns steady-state, ≤ 5 ns saturation case).
+bench-baseline = []
+# Exposes PMU fixtures to benchmarks and integration tests.
+test-fixtures = []
+
+[dependencies]
+arrayvec = { version = "0.7", features = ["serde"] }
+smallvec = { version = "1", features = ["serde", "const_generics"] }
+crossbeam-queue = "0.3"
+quiche = { path = "vendor/quiche-0.28.0", default-features = false, features = ["boringssl-vendored"] }
+serde = { version = "1", features = ["derive", "rc"] }
+thiserror = "2"
+fastrand = "2"
+hashbrown = "0.15"
+zstd = "0.13"
+# §172a.5 R1-R6 bundle-fix R3-B1/R3-B2 (2026-04-27) — promu de dev-dependencies
+# vers dependencies pour permettre `assert_not_impl_any!` au niveau module
+# (sans `#[cfg(test)]` gating). `static_assertions` est purement compile-time
+# (macros only, ~30 KB binaire, zéro runtime cost) ; cargo expand vérifie aucun
+# code généré. Quality bar §4.3 « compile-time over runtime » — la régression
+# `derive(Clone)` / `unsafe impl Sync` doit casser le build release, pas
+# seulement le build test. Voir slot.rs / udp.rs / io_types.rs assertions.
+static_assertions = "1.1"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+io-uring = { path = "vendor/io-uring-0.7.11" }
+libbpf-rs = "0.24"
+libc = "0.2"
+socket2 = "0.6"
+
+[target.'cfg(target_os = "linux")'.build-dependencies]
+libbpf-cargo = "0.24"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_System_IO",
+    "Win32_System_Threading",
+] }
+
+[dev-dependencies]
+criterion = { version = "0.5", features = ["html_reports"] }
+loom = "0.7"
+rcgen = "0.14"
+tempfile = "3"
+# §172.5 R1-B-1 fix (2026-04-28) — verifier `#[serde(rename_all = "lowercase")]`
+# sur `Toggle` via deserialize TOML reel (`"auto"`/`"force"`/`"disable"`). dev-only :
+# transport ne consume pas TOML directement (charting-server le fait), mais le
+# Toggle est cote transport — le test garantit que la projection lowercase
+# survit a un futur refactor de l'enum.
+toml = "0.8"
+# §172a.2.14 — compile-fail harness pour les invariants typestate / brand
+# (HRTB cross-brand refuse à compiler, cf. `tests/trybuild/*`).
+trybuild = "1.0.116"
+# Exposes HTTP/3 helpers for tests and benchmarks.
+quiche = { path = "vendor/quiche-0.28.0", default-features = false, features = ["boringssl-vendored", "internal"] }
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
+
+[profile.bench]
+lto = "thin"
+codegen-units = 1
+
+[profile.test]
+debug = 1
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(loom)', 'cfg(kani)', 'cfg(miri)'] }
+
+[[bench]]
+name = "bench_udp_tx"
+harness = false
+# .6a-3c : consume `MockBackend` production via la feature `test-mock`
+# (§13.5 D-fix 2026-04-24 mirror-free pattern, `feedback_bench_tests_real_code.md`).
+required-features = ["test-mock"]
+
+[[bench]]
+name = "bench_udp_rx"
+harness = false
+# .6a-3c : consume `MockBackend` production via la feature `test-mock`
+# (§13.5 D-fix 2026-04-24 mirror-free pattern, `feedback_bench_tests_real_code.md`).
+required-features = ["test-mock"]
+
+[[bench]]
+name = "h3_send_response"
+harness = false
+
+# §172a.5.1 — criterion micro-bench sur transitions Slot (acquire/commit/submit/drain).
+# Consomme le `MockBackend` production in-crate via la feature `test-mock` (§13.5
+# D-fix 2026-04-24 : migration du miroir bench vers le code de production, per
+# `feedback_bench_tests_real_code.md`).
+[[bench]]
+name = "slot_transitions"
+harness = false
+required-features = ["test-mock"]
+
+# §172a.5.2 — criterion micro-bench pool-level (172a.2.5c) :
+# - `pool_bulk_vs_single` group : bulk_acquire(64) vs 64×acquire() serial, target ratio ≥ 3×.
+# - `pool_bulk_contention` group (P-a.5.3 add) : 2P bulk_release concurrent +
+#   main-thread bulk_acquire drain — empirique replacement du loom 2P bulk déféré
+#   P-a.5.2 (state-space infeasible), validation no-double-owner sous contention.
+# Exercises the production pool, where acquisition always prefetches.
+[[bench]]
+name = "pool_bulk_vs_single"
+harness = false
+
+# §172a.5.3 — criterion micro-bench ring throughput (172a.3.17 + 172a.3.17b agrégés) :
+# - `spsc_ring_throughput` group : SPSC 1-thread baseline + 2P concurrent, target ≥ 150M ops/s.
+# - `mpsc_ring_throughput` group : MPSC 1P+1C + 2P+1C contention, target ≥ 80M ops/s.
+#   Le 2P+1C contention remplace empirique le loom 2P×N MPSC déféré P-a.4.2
+#   (state-space exhaustive infeasible). Validation no-lost-push via counter
+#   assertion hors timing. Mirror-free post §13.5 D-fix + §13.8/§13.11 bundle —
+#   consomme `SpscRingRepr` + `MpscRingRepr` production via `#[doc(hidden)] pub`.
+[[bench]]
+name = "ring_throughput"
+harness = false
+
+# §13.5 — criterion micro-bench TreiberStack direct (§4.4 verdict ≥100M ops/s, ~10 ns) :
+# - `treiber_concurrency` group : single-thread push-pop + batched + bulk-32 amortized
+#   (push + pop) + 2P concurrent push + 2P+2C MPMC interleaved.
+#   Complète `slot_transitions` + `pool_bulk_vs_single` par un gate direct sur la
+#   primitive isolée (sans pool layering). Mirror-free post §13.5 D-fix —
+#   consomme `TreiberStack` production via `#[doc(hidden)] pub`.
+[[bench]]
+name = "treiber_concurrency"
+harness = false
+
+# §172a.5.7 (P-a.5.7 final mini-commit) — criterion micro-bench `bench_shared_read` :
+# document-only gate (Q4 user decision 2026-04-27). Mesure le full cycle
+# `borrow_from_raw → share_into::<N> → drop array` pour N ∈ {1,2,4,8}. Le bench
+# n'impose PAS de threshold CI (numbers captured pour observation manuelle).
+# Consomme `MockBackend` + `Slot::bench_share_drop_cycle` + `Slot::bench_generation`
+# via re-exports `#[doc(hidden)] pub` gated sur feature `test-mock` (mirror-free
+# per §13.5 D-fix + `feedback_bench_tests_real_code.md`). Audit `audit-shared-read-
+# seal.sh` clean : helper retourne `u32` (pas `Slot<_,_,SharedRead>` — le seal
+# `pub(crate) share_into` reste l'unique surface SharedRead).
+[[bench]]
+name = "bench_shared_read"
+harness = false
+required-features = ["test-mock"]
+
+# §13.8+§13.11 bundle 2026-04-25 — miri tests d'intégration consommant `MockBackend`
+# production (mirror-free post §13.5 D-fix `4e14b4f0`). `required-features` propage
+# automatiquement la feature `test-mock` aux invocations `cargo test --test miri_*`
+# sans nécessiter `--features test-mock` explicite côté commande utilisateur.
+# Cf. precedent `[[bench]] slot_transitions` § §13.5 D-fix.
+[[test]]
+name = "miri_pool_facade"
+required-features = ["test-mock"]
+
+# §172a.5.7 (P-a.5.7 final mini-commit Part C) — typestate boundary integration
+# tests : restaure une partie de la couverture supprimée par .6a-3c (Task 5
+# strip legacy `PacketBufPool`, ~1271 LOC). Couvre happy + error + boundary du
+# couple `PoolRegionHandle::with_brand → PacketBufPool` (acquire/commit/submit/
+# borrow_from_raw/acquire_bulk). Consume `MockBackend` + `Slot::bench_generation`
+# via re-exports `#[doc(hidden)] pub` gated `test-mock` (mirror-free per §13.5).
+[[test]]
+name = "typestate_boundary"
+required-features = ["test-mock"]
+
+[[test]]
+name = "miri_slot_drop"
+required-features = ["test-mock"]
+
+[[test]]
+name = "miri_slot_mockbackend"
+required-features = ["test-mock"]
+
+# §172.9 zero-alloc proof harness — `tests/zero_alloc_proof.rs` declared as
+# explicit `[[test]]` per plan §172.9 "Test zero_alloc_proof — CI gate"
+# subsection (parité §172a.5.1 `pool_bulk_vs_single` / `slot_transitions`
+# cargo entries with rationale comments). Garantit la découverte du binaire
+# de test indépendamment de la cargo auto-discovery (`harness = true` =
+# standard Rust test runner avec l'allocator counter custom du fichier ; voir
+# module-doc).
+[[test]]
+name = "zero_alloc_proof"
+path = "tests/zero_alloc_proof.rs"
+harness = true
+
+# .6a-3c : example `tx_zc_diag` — consume MockBackend production via test-mock.
+# Restauré post-strip legacy ; émule le path façade typestate complet
+# (acquire → commit → submit → drain). `cargo build --release --example
+# tx_zc_diag --features test-mock` pour activer.
+[[example]]
+name = "tx_zc_diag"
+required-features = ["test-mock"]
+
+# §172.11.1d.6b — HABSS hot-path overhead microbench. Two scenarios :
+# - controller_current_target_read : measures `current_target()` cost
+#   (1 atomic load + clamp ≈ 2 ns target).
+# - saturation_snapshot_observe_drain : measures observe + drain pair
+#   cost (4 atomic ops, ~10-15 ns target).
+# Full drain integration bench (UringUdpBound + synthetic CQEs) deferred
+# to `F-§172.11.1d.6b-bench-fixture-full-drain-integration` (NEW
+# forward-flag — requires #[doc(hidden)] pub promotion of test_setup
+# helpers per `feedback_bench_tests_real_code`).
+[[bench]]
+name = "habss_drain_overhead"
+harness = false
+
+# §172.11.2-rdpmc-bench-criterion — Criterion bench falsifying snapshot_hot
+# ~20 ns/snapshot saving claim (rdpmc-userspace-read saga) and
+# read_leader_with_timing_seqlocked near-zero overhead claim (multiplex-
+# scaling saga). Linux-only ; gracefully skips on hosts without
+# perf_event_open(2) access. Requires `test-fixtures` feature for the
+# bench_read_leader_timing accessor on PmuShard.
+[[bench]]
+name = "pmu_snapshot_vs_snapshot_hot"
+harness = false
+required-features = ["test-fixtures"]
+
+# §172.12.3.4 — PoolAdaptiveController cold-tick overhead. Two scenarios :
+# pool_adaptive_tick/{adaptive,static} (fired-tick latency, the feature-toggle
+# delta) + pool_adaptive_idle/should_fire_skip (idle gate cost, < 0.01 % of the
+# 1 Hz cold tick). Drives the real public tick()/should_fire() (no mirror).
+# Linux + pool-adaptive only (default-on) ; gated out + a fallback main on the
+# excluded matrix. The tick scenario needs io_uring (skips if unavailable).
+[[bench]]
+name = "pool_adaptive_overhead"
+harness = false
+required-features = ["pool-adaptive"]

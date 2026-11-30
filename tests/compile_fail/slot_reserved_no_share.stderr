@@ -1,0 +1,14 @@
+error[E0599]: no method named `share_into` found for struct `Slot<S>` in the current scope
+  --> tests/compile_fail/slot_reserved_no_share.rs:50:49
+   |
+26 | struct Slot<S> {
+   | -------------- method `share_into` not found for this struct
+...
+50 |     let _siblings: [Slot<SharedRead>; 2] = slot.share_into::<2>();
+   |                                                 ^^^^^^^^^^
+   |
+help: there is a method `try_into` with a similar name
+   |
+50 -     let _siblings: [Slot<SharedRead>; 2] = slot.share_into::<2>();
+50 +     let _siblings: [Slot<SharedRead>; 2] = slot.try_into::<2>();
+   |

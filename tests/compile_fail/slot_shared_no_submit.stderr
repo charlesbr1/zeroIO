@@ -1,0 +1,8 @@
+error[E0599]: no method named `submit` found for struct `Slot<S>` in the current scope
+  --> tests/compile_fail/slot_shared_no_submit.rs:59:46
+   |
+25 | struct Slot<S> {
+   | -------------- method `submit` not found for this struct
+...
+59 |     let _: Result<Slot<InFlight>, ()> = slot.submit(&mut backend, ());
+   |                                              ^^^^^^ method not found in `Slot<SharedRead>`

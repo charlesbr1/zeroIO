@@ -1,7 +1,7 @@
 //! Trybuild harness — brand HRTB compile-fail (P-a.3.4, item 172a.2.14).
 //!
 //! Exécuter via :
-//!   `cargo test -p charting-transport --test trybuild_brand`
+//!   `cargo test -p zero-io --test trybuild_brand`
 //!
 //! ## Rôle
 //!

@@ -6,7 +6,7 @@
 //! pour observation et investigation manuelle uniquement.
 //!
 //! Exécuter via :
-//!   `cargo bench -p charting-transport --bench bench_shared_read --features test-mock`
+//!   `cargo bench -p zero-io --bench bench_shared_read --features test-mock`
 //!
 //! ## Path mesuré
 //!

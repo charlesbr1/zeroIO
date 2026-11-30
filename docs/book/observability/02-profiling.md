@@ -232,9 +232,6 @@ sudo perf record -F 99 -g -p $(pgrep your-binary) -- sleep 30 \
 # Syscall summary
 sudo strace -c -p $(pgrep your-binary)
 
-# io_uring submit-to-complete latency, per-op histogram
-sudo bpftrace ./scripts/uring-latency.bt
-
 # AF_XDP packet capture
 sudo xdpdump -i eth0 -w trace.pcap
 ```
@@ -242,5 +239,5 @@ sudo xdpdump -i eth0 -w trace.pcap
 **See also** : [observability](01-observability.md) for the per-shard
 counter / tracing surface that profiling builds on top of ;
 [wait strategies](../runtime/14-wait-strategies.md) for the SQPOLL / NAPI knobs
-profiling helps you tune ; [benchmarks methodology](../reference/23-benchmarks.md)
-for how the project's own perf gate works.
+profiling helps you tune ; [benchmark guide](../reference/23-benchmarks.md)
+for the included workloads and baseline comparison.

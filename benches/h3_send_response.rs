@@ -4,7 +4,7 @@
 //! appel) a l'API zero-alloc `send_response_with_buf` (buffer reutilise,
 //! aucune allocation apres warmup).
 //!
-//! Execution : `cargo bench -p charting-transport --bench h3_send_response`
+//! Execution : `cargo bench -p zero-io --bench h3_send_response`
 //!
 //! Harness `iter_custom` + chunked stream pre-creation (PLAN-STEP172b §172b.3,
 //! redesign 2026-04-28 option (a)). La region temporisee couvre uniquement

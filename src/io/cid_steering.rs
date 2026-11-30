@@ -33,7 +33,7 @@ pub enum CidSteeringMode {
     Disable,
     /// cBPF SO_ATTACH_REUSEPORT_CBPF (Linux 4.5+, commit 538950a1b752).
     BpfReuseport,
-    /// NIC flow-director (operator-driven via `scripts/nic_setup.sh`).
+    /// Hardware flow steering configured by the operator.
     /// `attach_cid_steering` retourne `NicFlowDirectorTrusted` sans syscall —
     /// l'operateur a installe les regles ethtool manuellement.
     NicFlowDirector,
@@ -90,8 +90,7 @@ pub fn attach_cid_steering(
             })
         }
         CidSteeringMode::NicFlowDirector => {
-            // Pas de syscall ici — operateur a configure les regles ethtool
-            // manuellement via `scripts/nic_setup.sh` ; on retourne juste l'intent.
+            // The operator configures the hardware rules separately.
             let _ = (socket_fd, num_shards, dcid_len);
             Ok(AttachedSteering::NicFlowDirectorTrusted)
         }
@@ -566,8 +565,7 @@ mod tests {
 
     #[test]
     fn nic_flow_director_returns_trusted_without_syscall() {
-        // NicFlowDirector est operator-driven (scripts/nic_setup.sh) ; le code
-        // retourne juste l'intent sans appeler de syscall.
+        // Operator-managed flow steering needs no system call here.
         let dummy_fd: RawFd = -1;
         let result = attach_cid_steering(dummy_fd, CidSteeringMode::NicFlowDirector, 4, 8);
         assert_eq!(result.unwrap(), AttachedSteering::NicFlowDirectorTrusted);

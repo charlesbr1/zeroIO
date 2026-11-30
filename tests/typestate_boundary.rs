@@ -15,13 +15,13 @@
 //   - évite `let_unit_value` (le pattern unit `()` rend l'intent explicite,
 //     clippy considère ce binding informatif et ne lint pas) ;
 //   - retire le besoin de `#[allow(clippy::let_unit_value)]` file-level.
-// Migration mécanique 11 sites. Validé via `cargo clippy -p charting-transport
+// Migration mécanique 11 sites. Validé via `cargo clippy -p zero-io
 // --tests --features test-mock -- -D warnings` rc=0.
 //! Typestate boundary integration tests — facade `PoolRegionHandle::with_brand`
 //! + `Slot<S>` happy/error/boundary path (§172a.5.7 P-a.5.7 Part C).
 //!
 //! Exécuter via :
-//!   `cargo test -p charting-transport --features test-mock --test typestate_boundary`
+//!   `cargo test -p zero-io --features test-mock --test typestate_boundary`
 //!
 //! ## Rôle
 //!

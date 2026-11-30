@@ -62,7 +62,7 @@
 //! ## Invocation
 //!
 //! ```bash
-//! cargo bench -p charting-transport --bench pool_adaptive_overhead
+//! cargo bench -p zero-io --bench pool_adaptive_overhead
 //! ```
 //!
 //! (the `pool-adaptive` feature is default-on ; `required-features` skips the

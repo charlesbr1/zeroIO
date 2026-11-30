@@ -66,12 +66,11 @@ use crate::base::io_types::RecvPacket;
 use crate::shard::protocol::TxSink;
 use crate::shard::{ProtocolHandler, ShardResources};
 
-/// Handler QUIC implémentant `ProtocolHandler`. Possède tout l'état connexion
-/// via `QuicShardState`. Pluggable dans le tick loop générique `run_tick()`.
+/// QUIC handler owning the connection state and implementing `ProtocolHandler`.
 ///
-/// Le serveur actuel appelle les free functions directement (route_rx_gro,
-/// process_dirty, etc.). `QuicHandler` est le bridge vers le trait
-/// `ProtocolHandler` utilisé par `run_tick()` et les tests d'intégration.
+/// The generic receive hook validates and returns the packet slot to its pool.
+/// The application receive loop uses [`route_rx_packet`] or [`route_rx_gro`]
+/// to drive QUIC packet processing.
 pub struct QuicHandler {
     state: QuicShardState,
 }
@@ -82,8 +81,7 @@ impl QuicHandler {
         Self { state }
     }
 
-    /// Accès mutable à l'état interne (pour les callers legacy qui utilisent
-    /// les free functions directement pendant la transition vers ProtocolHandler).
+    /// Mutable access to the connection state for the application's packet router.
     pub fn state_mut(&mut self) -> &mut QuicShardState {
         &mut self.state
     }

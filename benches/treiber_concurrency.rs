@@ -1,7 +1,7 @@
 //! Criterion micro-bench — `TreiberStack` push/pop direct (§172a.5.x / §13.5 P-a.7.1b).
 //!
 //! Exécuter via :
-//!   `cargo bench -p charting-transport --bench treiber_concurrency`
+//!   `cargo bench -p zero-io --bench treiber_concurrency`
 //!
 //! ## Cibles §4.4 (PROMPT-STEP172a-ORCHESTRATOR.md L102-110)
 //!

@@ -1,7 +1,7 @@
 //! Trybuild harness — `Slot<S>` Send discipline + API mutation post-commit (P-a.5.1).
 //!
 //! Exécuter via :
-//!   `cargo test -p charting-transport --test trybuild_slot_send`
+//!   `cargo test -p zero-io --test trybuild_slot_send`
 //!
 //! ## Rôle
 //!

@@ -2,7 +2,7 @@
 //!
 //! Exécuter via :
 //!   `CARGO_BUILD_JOBS=1 MIRIFLAGS="-Zmiri-tree-borrows" cargo +nightly miri test \`
-//!      `-p charting-transport --test miri_spsc_ring`
+//!      `-p zero-io --test miri_spsc_ring`
 //!
 //! ## Mirror-free direct import (§13.8 + §13.11 follow-up 2026-04-25)
 //!

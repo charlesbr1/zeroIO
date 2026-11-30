@@ -1,7 +1,7 @@
 //! Trybuild harness — typestate boundary compile-fail (§172a.5.7 P-a.5.7).
 //!
 //! Exécuter via :
-//!   `cargo test -p charting-transport --test typestate_compile_fail`
+//!   `cargo test -p zero-io --test typestate_compile_fail`
 //!
 //! ## Rôle
 //!

@@ -3,7 +3,7 @@
 //! explosion replacement).
 //!
 //! Exécuter via :
-//!   `cargo bench -p charting-transport --bench ring_throughput`
+//!   `cargo bench -p zero-io --bench ring_throughput`
 //!
 //! ## Cibles §4.4 + plan 172a.3.9d / 172a.3.17
 //!

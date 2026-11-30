@@ -1,6 +1,6 @@
 //! Miri UB detection — PayloadPool / TieredPayloadPool lifecycle.
 //!
-//! Exécuter via : cargo +nightly miri test -p charting-transport --test miri_payload
+//! Exécuter via : cargo +nightly miri test -p zero-io --test miri_payload
 //!
 //! Ces tests exercent les chemins unsafe de PayloadPool :
 //! - UnsafeCell<Box<[u8]>> accès lecture/écriture

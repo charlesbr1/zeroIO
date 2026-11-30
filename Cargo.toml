@@ -102,6 +102,11 @@ lto = "fat"
 codegen-units = 1
 strip = "symbols"
 
+[profile.release-with-debug]
+inherits = "release"
+debug = true
+strip = "none"
+
 [profile.bench]
 lto = "thin"
 codegen-units = 1

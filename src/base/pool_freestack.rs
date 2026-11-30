@@ -1763,12 +1763,12 @@ mod tests {
 
 // ── Preuves formelles Kani ─────────────────────────────────────────
 
-// NOTE : `cargo kani -p charting-transport` échoue tant que `quiche` (BoringSSL C/ASM,
+// NOTE : `cargo kani -p zero-io` échoue tant que `quiche` (BoringSSL C/ASM,
 // crate-type staticlib+cdylib) reste une dépendance dure — Kani/CBMC ne peut pas
 // compiler le FFI natif. Même contournement que `treiber.rs` : copier la logique +
 // proofs dans un miroir autonome sous `/tmp/kani_pool_freestack/` et lancer `cargo kani`
 // dessus. Vérifié 2026-04-21 (kani 0.67.0) sur miroir — SUCCESS. Dès que `quiche` sera
-// optionnel, `cargo kani -p charting-transport --harness …` fonctionnera direct.
+// optionnel, `cargo kani -p zero-io --harness …` fonctionnera direct.
 #[cfg(kani)]
 mod kani_proofs {
     use super::*;

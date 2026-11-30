@@ -25,8 +25,17 @@ jobs:
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y build-essential clang cmake libelf-dev pkg-config zlib1g-dev
 
-      - name: Check the crate
-        run: cargo +stable check --locked
+      - name: Check all library targets and features
+        run: cargo +stable check --locked --all-targets --all-features
 
-      - name: Run library tests
-        run: cargo +stable test --locked --lib -- --test-threads=1
+      - name: Check the WebTransport fuzz target
+        run: cargo +stable check --locked --manifest-path fuzz/Cargo.toml
+
+      - name: Run library and allocation tests
+        run: cargo +stable test --locked --lib --test zero_alloc_proof -- --test-threads=1
+
+      - name: Run the transmit diagnostic example
+        run: cargo +stable run --locked --features test-mock --example tx_zc_diag
+
+      - name: Build the Rust API reference
+        run: cargo +stable doc --locked --no-deps

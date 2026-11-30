@@ -627,14 +627,14 @@ mod tests {
 
 // ── Preuves formelles Kani ─────────────────────────────────────────
 
-// NOTE : `cargo kani -p charting-transport` échoue tant que `quiche` (BoringSSL C/ASM,
+// NOTE : `cargo kani -p zero-io` échoue tant que `quiche` (BoringSSL C/ASM,
 // crate-type staticlib+cdylib) reste une dépendance dure — Kani/CBMC ne peut pas
 // compiler le FFI natif ("failed to read input file" sur quiche). Contournement pour
 // valider localement une modification de `pack`/`unpack` : copier les deux fonctions +
 // ces deux harnesses dans un fichier autonome et lancer `kani <file>` (binaire
 // single-file, sans cargo). Vérifié 2026-04-20 (kani 0.67.0, ~30 ms chacun, SUCCESS
 // sur miroir). Dès que `quiche` sera rendu optionnel ou remplacé par un wrapper pur
-// Rust, `cargo kani -p charting-transport --harness …` fonctionnera sans modification.
+// Rust, `cargo kani -p zero-io --harness …` fonctionnera sans modification.
 #[cfg(kani)]
 mod kani_proofs {
     use super::*;

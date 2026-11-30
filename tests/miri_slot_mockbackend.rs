@@ -2,7 +2,7 @@
 //!
 //! Exécuter via :
 //!   `CARGO_BUILD_JOBS=1 MIRIFLAGS="-Zmiri-tree-borrows" cargo +nightly miri test \`
-//!      `-p charting-transport --test miri_slot_mockbackend --features test-mock`
+//!      `-p zero-io --test miri_slot_mockbackend --features test-mock`
 //!
 //! ## Mirror-free direct import (§13.8 + §13.11 bundle 2026-04-25)
 //!

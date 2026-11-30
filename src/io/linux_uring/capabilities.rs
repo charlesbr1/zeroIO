@@ -137,8 +137,7 @@ pub fn detect_udp_max_segments() -> u32 {
 
 /// §172.12.1 — Per-iface NIC ntuple-rx-flow-key capability for QUIC CID-based
 /// flow-director rule installation. Probed at boot via ioctl(SIOCETHTOOL,
-/// ETHTOOL_GFEATURES) — best-effort, NOT auto-programmed (operator-driven via
-/// `scripts/nic_setup.sh`).
+/// ETHTOOL_GFEATURES). An operator configures the hardware rules separately.
 ///
 /// `iface_name` is bounded by `IFNAMSIZ = 16`. `max_rules` falls back to 8192
 /// when `ETHTOOL_GRXCLSRLCNT` query fails.
@@ -371,9 +370,8 @@ pub struct KernelCapabilities {
     /// §172.12.1 — NIC ntuple-rx-flow-key capability for QUIC CID-based
     /// hardware flow-director rule installation. Best-effort probe via
     /// `ioctl(SIOCETHTOOL, ETHTOOL_GFEATURES)` over `getifaddrs()` iface
-    /// enumeration. NOT auto-programmed — operator runs `scripts/nic_setup.sh`
-    /// manually (chunk D.4 ships the template). Probe result is observability
-    /// log only.
+    /// enumeration. The probe reports availability for observability.
+    /// Configuration of the hardware rules is handled by the operator.
     pub has_nic_flow_director: NicFlowDirectorProbe,
     /// `UDP_SEGMENT` per-call segment count cap (auto-detect via `uname`).
     /// 64 below kernel 6.9, 128 on 6.9+.

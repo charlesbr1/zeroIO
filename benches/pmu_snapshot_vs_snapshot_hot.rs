@@ -46,21 +46,19 @@
 //!
 //! PMU absolute numbers vary heavily (Intel vs AMD vs ARM, vPMU vs
 //! bare-metal, paranoid level, SMT). Baselines must be per-host ; the
-//! `bench-regression.sh` gate runs in warn-only mode (default
-//! `BENCH_GATE_STRICT=0`) until baselines stabilize on the canonical
-//! dev machine.
+//! Capture a baseline for your host before comparing runs.
 //!
 //! ## Measurement-quality discipline (benchmark CPU isolation)
 //!
 //! - Run with `-j $(($(nproc) - 1))` to leave 1 CPU free.
 //! - Run under `taskset -c <isolated-core>` if available.
-//! - `ps` audit pre+post is handled by `scripts/bench-regression.sh`.
+//! - Check for competing CPU activity before and after each run.
 //! - Quiet machine recommended (governor=performance, SMT off).
 //!
 //! ## Invocation
 //!
 //! ```bash
-//! cargo bench -p charting-transport --bench pmu_snapshot_vs_snapshot_hot \
+//! cargo bench -p zero-io --bench pmu_snapshot_vs_snapshot_hot \
 //!     --features test-fixtures
 //! ```
 //!

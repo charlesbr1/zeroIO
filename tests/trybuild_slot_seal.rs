@@ -1,7 +1,7 @@
 //! Trybuild harness — `Slot<SharedRead>` seal discipline (§172a.5.2 §2.6).
 //!
 //! Exécuter via :
-//!   `cargo test -p charting-transport --test trybuild_slot_seal`
+//!   `cargo test -p zero-io --test trybuild_slot_seal`
 //!
 //! ## Rôle
 //!

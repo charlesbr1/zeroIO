@@ -1,132 +1,49 @@
-## Benchmarks methodology
+## Benchmark guide
 
-> 🚧 **Numbers pending.** The benchmark CI gate ([step 172.9b](20-roadmap.md))
-> isn't fully wired yet. This page documents *how* we'll measure once it
-> lands, so the numbers we publish later are reproducible and can be
-> challenged.
+The repository contains Criterion microbenchmarks and a counting-allocator test. Each benchmark isolates a specific component. End-to-end network tests measure a different scope and need defined peers, traffic, and hardware.
 
-The "zero-io is faster than X" claim has to be backed by reproducible numbers
-on a documented machine, with documented commands, against documented peers.
-Everything else is marketing.
+### Run the included benchmarks
 
-### What we measure
+Run from the repository root on Linux with the [build prerequisites](../../../README.md#build-and-inspect-the-api). The commands below use the locked dependencies.
 
-Three classes of metrics, each with its own gate :
-
-#### Throughput
-
-- **UDP echo pps** — single shard, 1500 B payload, loopback. We compare
-  against : raw `recvmsg` / `sendmsg` C code (the kernel ceiling), `tokio::
-  net::UdpSocket`, `mio` directly.
-- **QUIC datagram round-trip** — single connection, single dgram, RTT
-  measured ns-precision via TSC. Peer : `quinn` 0.11.
-- **QUIC stream 1 MB transfer** — single bidi stream, 1 MiB payload, time
-  from `open_bi()` to `recv` complete. Peer : `quinn` 0.11.
-- **HTTP "Hello world"** — req/sec on a 1-byte response over keep-alive.
-  Peer : `nginx`, `hyper`, `actix-web`. nginx is the reference.
-- **HTTP 1 KB JSON** — typical API workload. Same peers.
-- **HTTP 1 MB file download** — both cleartext and HTTPS (with kTLS where
-  applicable). Tests `splice` + zero-copy file serving. Peer : `nginx`.
-- **Reverse proxy relay** — accept TCP, connect upstream, forward bytes.
-  Tests `splice`. Peer : `haproxy` 2.8+, `envoy`.
-- **WebSocket fan-out** — N subscribers receive M messages/sec from one
-  publisher. Tests pool capacity and `share_into` GRO. Peer : `tokio-
-  tungstenite`-based ws server.
-
-#### Latency
-
-- **p50 / p99 / p99.9 / p99.99** of every throughput scenario, measured
-  on the *receiving* side at server-handler entry, not at the wire.
-- **Tail latency under load** — same scenarios at 80%, 90%, 95% of the
-  max throughput. Tail behavior is where async runtimes typically lose.
-- **Cold-start latency** — connection establishment time (TLS handshake
-  included). Peer same as throughput.
-
-#### Resource
-
-- **Allocs / 100 ticks** — counting allocator wrapped around a 10-second
-  steady-state run. Target : **exactly 0** for the protocol matrix.
-  Gating in CI.
-- **Memcpy / packet** — eBPF tracepoint on `__memcpy` / `memmove`,
-  filtered to the application's threads. Target : **exactly 0** for RX,
-  exactly 1 for TX (the unavoidable user→pool slot copy). Gating in CI.
-- **RSS / 1k connections** — process memory after 1k idle connections,
-  steady state. Peer same as throughput.
-- **CPU per Mbps** — userspace + softirq + kernel time per Mbps of
-  throughput. Lower is better. Tells us whether wins come from less work
-  or just batching better.
-
-### Reference machine
-
-- **CPU** : AMD EPYC 9554 (64 cores Zen 4) or Intel Xeon Gold 6438Y+ (32
-  cores Sapphire Rapids).
-- **RAM** : 256 GiB DDR5-4800.
-- **NIC** : 100GbE Mellanox ConnectX-6 Dx (XDP native mode).
-- **OS** : Ubuntu 24.04 LTS (kernel 6.8 with our patched 6.7+ feature
-  matrix).
-- **rustc** : pinned (will publish exact version with each benchmark
-  release).
-
-The hardware spec is published with every benchmark run. Numbers from a
-different machine are different numbers ; we don't claim universality.
-
-### How to reproduce
-
-```bash
-# Clone the repo
-$ git clone <repo>
-$ cd zero-io
-
-# Set up the kernel
-$ uname -r       # must be ≥ 6.7
-$ sysctl net.core.rmem_max=67108864 net.core.wmem_max=67108864
-
-# Run the bench suite
-$ cargo bench --bench full_matrix
-
-# Each scenario emits criterion output + a JSON dump.
-# Compare against baselines :
-$ scripts/bench-regression.sh
+```sh
+cargo +stable bench --locked --features test-mock --bench bench_udp_rx --bench bench_udp_tx
+cargo +stable bench --locked --bench h3_send_response
+cargo +stable bench --locked --bench pool_bulk_vs_single --bench ring_throughput
+cargo +stable test --locked --test zero_alloc_proof -- --test-threads=1
 ```
 
-`bench-regression.sh` checks each scenario against the baseline (per
-scenario, e.g., 15% margin for UDP echo, 20% for QUIC streams) and fails
-the gate if regression > margin.
+| Target | What it measures | Requirements |
+| --- | --- | --- |
+| `bench_udp_rx`, `bench_udp_tx` | Mock-backend descriptor transit, slot acquisition and submission, and completion draining, including batches | `test-mock` |
+| `slot_transitions`, `bench_shared_read` | Packet-slot lifecycle transitions and shared read operations | `test-mock` |
+| `pool_bulk_vs_single` | Individual and bulk slot acquisition and concurrent pool contention | Default feature set |
+| `ring_throughput`, `treiber_concurrency` | Queue and free-list operations under different producer and consumer workloads | Default feature set |
+| `h3_send_response` | Response header handling with and without a reusable buffer on prepared HTTP/3 streams. Session setup and handshakes are outside the timed region. | Default feature set |
+| `habss_drain_overhead`, `pool_adaptive_overhead` | Control operations for UDP buffer replenishment and adaptive pool sizing | Linux. Pool adaptation uses `pool-adaptive`, enabled by default. |
+| `pmu_snapshot_vs_snapshot_hot` | Performance counter snapshot access paths | Linux, `test-fixtures`, and host access to the required PMU facilities. Unsupported cases can be skipped. |
+| `zero_alloc_proof` | Allocation counting after setup in selected counter updates and statistics snapshots | Run with `cargo test` |
 
-### What the gates assert
+The UDP targets execute reusable packet and completion code in-process through `MockBackend`. They isolate CPU-side transport operations for profiling and regression checks. Inspect the individual benchmark source for the work timed in each case.
 
-Two CI gates :
+### Compare repeated measurements
 
-1. **Numerical regression** — each benchmark must be within X% of its
-   committed baseline (margin per-scenario). PRs that regress block.
-2. **Zero-alloc / zero-memcpy proof** — `zero_alloc_proof` test asserts
-   exactly 0 allocs over a steady-state workload ; `memcpy_proof` asserts
-   exactly the structural minimum memcpys. Either nonzero blocks the PR.
+Use the same machine, Rust toolchain, Cargo options, and workload for the baseline and candidate. Record the exact commit, Rust version, CPU model, kernel, feature set, and Criterion command. Capture the run conditions, including CPU frequency policy and competing work, and compare estimates together with their confidence intervals. Criterion stores reports and estimates under `target/criterion/` by default.
 
-The numerical regression gate prevents perf rot. The zero-alloc / zero-
-memcpy gate prevents *structural* perf rot — even if the new code is
-1 ns faster on average, it can't introduce an alloc or a memcpy.
+Use the [comparison utility](../../../scripts/bench_check_thresholds.py) with Python 3 to capture a baseline after a reference run and compare it after rerunning the same targets on your candidate. Supply `--criterion-dir` to read a different report directory. Use reports from the intended targets because the tool reads every current estimate from that directory.
 
-### What we don't measure
+```sh
+python3 scripts/bench_check_thresholds.py capture target/zeroio-baseline.json
+# Rerun the same benchmark targets on the candidate revision.
+python3 scripts/bench_check_thresholds.py compare target/zeroio-baseline.json
+```
 
-- **Synthetic micro-benchmarks of the runtime alone** — they don't tell
-  you anything about real workloads. We bench against real peers.
-- **"How fast is my hello world"** — `nginx` will always look great
-  there because hello-world is `sendfile` of a static file. We bench
-  scenarios that hit *actual* network code paths.
-- **GC pauses** — there are none. (No GC.) But we still measure tail
-  latency, because allocator behavior on tokio causes equivalent pauses.
+The comparison flags a regression when the candidate's lower confidence bound exceeds the reference's upper bound by more than the scenario tolerance. Missing data produces a distinct error. Keep the run conditions with any results you publish.
 
-### What gets published
+For profiling with optimized code and debug symbols, use `cargo +stable build --locked --profile release-with-debug`.
 
-When the gate is green :
+### End-to-end measurement plan
 
-- A markdown table per scenario, with median + p99 + p99.9 + std-dev
-  across N runs.
-- A flame graph for the hot scenarios.
-- A `cargo bench` invocation that reproduces the run.
-- A note on what changed since last publication.
+An end-to-end experiment should report packet or request throughput, latency percentiles under a stated offered load, resource use per connection, and setup and teardown costs. Record the packet or stream size, NIC and driver, offloads, socket settings, shard count, peer implementation, and whether the test used loopback or physical interfaces. Measure allocations, copies, and kernel activity at the boundaries relevant to the protocol under test.
 
-The [migration guide](../migration/42-from-quinn.md) illustrates potential
-trade-offs. Performance comparisons require measurements from the protocol,
-kernel, and hardware being tested.
+The [roadmap](20-roadmap.md) identifies the protocols available for integration and the planned APIs. Use equivalent traffic and semantics when comparing a protocol with another library or server.

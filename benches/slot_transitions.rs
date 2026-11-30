@@ -1,7 +1,7 @@
 //! Criterion micro-bench — `Slot<S>` transitions + drain_completions batch (P-a.5.1).
 //!
 //! Exécuter via :
-//!   `cargo bench -p charting-transport --bench slot_transitions`
+//!   `cargo bench -p zero-io --bench slot_transitions`
 //!
 //! ## Cibles §4.4 (plan L2476-2484)
 //!

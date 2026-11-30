@@ -17300,7 +17300,7 @@ mod tests {
     /// 2. La présence d'un service écoutant sur le port "closed" choisi
     ///    invaliderait le test (probabilité quasi nulle mais possible).
     ///
-    /// À exécuter manuellement : `cargo test -p charting-transport
+    /// À exécuter manuellement : `cargo test -p zero-io
     /// errqueue_integration_icmp_loopback_end_to_end -- --ignored`.
     #[test]
     #[ignore = "kernel ICMP synthesis timing — manuel uniquement"]

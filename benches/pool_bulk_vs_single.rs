@@ -2,7 +2,7 @@
 //! + `pool_bulk_contention` 2P acquire/release (P-a.5.2, plan 172a.2.5c).
 //!
 //! Exécuter via :
-//!   `cargo bench -p charting-transport --bench pool_bulk_vs_single`
+//!   `cargo bench -p zero-io --bench pool_bulk_vs_single`
 //!
 //! ## Cibles §4.4 + plan L1074-1089 / L1054-1058
 //!
